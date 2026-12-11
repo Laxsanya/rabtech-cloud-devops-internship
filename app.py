@@ -28,7 +28,7 @@ def index():
     return jsonify(
         service="sample-two-tier-api",
         version=os.getenv("APP_VERSION", "1.0.0"),
-        endpoints=["GET /health", "GET /items", "POST /items"]
+        endpoints=["GET /health", "GET /items", "POST /items"],
     )
 
 @app.get("/items")
@@ -45,7 +45,8 @@ def list_items():
             cur.execute("SELECT id, name, created_at FROM items ORDER BY id DESC LIMIT 100")
             rows = cur.fetchall()
     return jsonify(items=[
-        {"id": r[0], "name": r[1], "created_at": r[2].isoformat()} for r in rows
+        {"id": row[0], "name": row[1], "created_at": row[2].isoformat()}
+        for row in rows
     ])
 
 @app.post("/items")
@@ -54,6 +55,7 @@ def create_item():
     name = str(payload.get("name", "")).strip()
     if not name or len(name) > 120:
         return jsonify(error="name is required and must be at most 120 characters"), 400
+
     with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("""
@@ -63,9 +65,9 @@ def create_item():
                     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
                 )
             """)
-            cur.execute("INSERT INTO items(name) VALUES (%s) RETURNING id, name, created_at", (name,))
+            cur.execute(
+                "INSERT INTO items(name) VALUES (%s) RETURNING id, name, created_at",
+                (name,),
+            )
             row = cur.fetchone()
     return jsonify(id=row[0], name=row[1], created_at=row[2].isoformat()), 201
-
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=8000)
